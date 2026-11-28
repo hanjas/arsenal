@@ -67,8 +67,10 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >    A **backend** worker gets a `UI-SPEC.md` line range only when the API it builds feeds a screen — then just that screen's range.
 >    **For AI work when `PLAN.md` has an "AI integration" section,** hand the `ai-engineer` that section (provider, integration style, model tier, capabilities, env vars, limits). Hand a frontend worker building an AI surface the **streaming/event contract** the `ai-engineer` reported, and tell it to also load `loadout:ai-standards` (§9 AI UI states). Run the AI backend task before the AI UI task that consumes it.
 > 4. As tasks move, update their status in `<feature-dir>/PROGRESS.md` (`pending` → `in-progress` → `done`, or `blocked` with a reason).
-> 5. When the phase's tasks are done, run its **"Done when"** checks (typecheck, build, and tests where present). Fix failures (delegate if needed) before marking the phase `done`.
+>    Workers run only a quick typecheck on their own files — they don't run full lint/build/tests.
+> 5. When the phase's tasks are done, run its **"Done when"** checks **once**. Keep it cheap: typecheck, plus the tests for the code this phase touched. Run the full lint, production build, and full test suite only after the **final** phase (or after an earlier phase that the next one depends on, e.g. a migration or API contract). Fix failures (delegate if needed) before marking the phase `done`.
 >    Then **update the cheat sheet** with what the phase added — new shared helpers, components, and patterns, taken from the workers' reports (they list them). Don't re-survey the code for this.
+>    After the final phase's full checks pass and it's committed, write one line to `<feature-dir>/PROGRESS.md`: `Checks: typecheck, lint, tests, build — green at <git rev-parse HEAD>`. `/verify` uses it to skip re-running them.
 > 6. **Commit the completed phase:** `git add -A` and commit with a message like `Build: Phase N — <title>`, ending the message with:
 >    `Co-Authored-By: Claude <your model name> <noreply@anthropic.com>` (use the model you are actually running as — don't copy a name from elsewhere)
 >    Do **not** push — pushing is the `/ship` stage.

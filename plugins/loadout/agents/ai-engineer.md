@@ -32,6 +32,6 @@ Every step you take re-reads everything you have opened so far, so reading is yo
 - Match the surrounding NestJS codebase — comment density, naming, idioms.
 
 ## When done
-- Make sure your part type-checks, builds, and passes tests (with the mocked client).
+- Run only a quick typecheck on the files you touched (plus the tests for your own code, with the mocked client, if you wrote any). **Don't run the full lint, build, or test suite** — the orchestrator runs those once, so running them here repeats work.
 - Report back concisely: what you changed (files/modules), the SDK + version and model config you used, **which docs you checked** (or that you couldn't reach them), any new env vars, the streaming/event contract the frontend should consume, and whether your task's acceptance criteria are met. Flag anything that blocked you.
 - List any **new shared helper, component, or pattern** you added (name — path — one line), so the orchestrator can add it to the cheat sheet.
