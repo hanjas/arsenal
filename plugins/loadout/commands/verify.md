@@ -31,12 +31,14 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >
 > 1. **Read the targets.** Read `<feature-dir>/PLAN.md` and `<feature-dir>/PROGRESS.md`, and the "Build first" acceptance in `<feature-dir>/CONCEPT.md`. From these, list what *should* work (the done-criteria and key flows).
 >
-> 2. **Static checks** — run each and record pass/fail with the relevant output:
+> 2. **Static checks** — first look for the `Checks: … green at <sha>` line in `<feature-dir>/PROGRESS.md`. If that sha equals `git rev-parse HEAD` and the working tree is clean (`git status --porcelain` is empty), build already ran all of them on this exact code: **skip them** and record each as `pass (from build, <sha>)`. Otherwise run each and record pass/fail with the relevant output:
 >    - Install dependencies
 >    - Typecheck
 >    - Lint
 >    - Full test suite
 >    - Production build
+>
+> **Re-verify:** if a previous `<feature-dir>/VERIFY.md` exists with failures, re-check **only** the failed items and anything the fix-up commits touched; carry the earlier passes over, marked `pass (earlier run)`. Don't redo the whole report.
 >
 > 3. **Functional checks** — actually **run the app** and exercise the key flows / acceptance criteria from the plan (start the server/app, hit the main paths, confirm expected behavior). Capture what you observed. **Stop/clean up** anything you started when done.
 >

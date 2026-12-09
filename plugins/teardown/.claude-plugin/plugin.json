@@ -1,0 +1,9 @@
+{
+  "name": "teardown",
+  "version": "0.1.0",
+  "description": "Reverse-engineer codebases, live websites, binaries/mobile apps, and APIs so you can rebuild them. Read-and-observe only, and it asks what output you want before it starts.",
+  "author": {
+    "name": "Roshan",
+    "email": "roshan.hanjas@gmail.com"
+  }
+}

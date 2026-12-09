@@ -8,12 +8,17 @@
     {
       "name": "loadout",
       "source": "./plugins/loadout",
-      "description": "A guided dev workflow for React + NestJS apps: brainstorm, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards."
+      "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards."
     },
     {
       "name": "recall",
       "source": "./plugins/recall",
       "description": "Long-term memory for Claude Code, stored in a local SQLite database. Captures facts, preferences, decisions, and project context that survive context compacting and new sessions."
+    },
+    {
+      "name": "teardown",
+      "source": "./plugins/teardown",
+      "description": "Reverse-engineer codebases, live websites, binaries/mobile apps, and APIs so you can rebuild them. Read-and-observe only, and it asks what output you want before it starts."
     }
   ]
 }
