@@ -74,6 +74,16 @@ src/
 - Run lint/format before considering code done.
 - Keep imports ordered: external → internal (`@/…`) → relative.
 
+## 10. 3D on the web (only when the slice shows a 3D asset)
+- Stack: **React Three Fiber** (`@react-three/fiber`) + **drei** (`@react-three/drei`); no raw three.js scene setup in components.
+- Your input is the asset contract `3d/<asset>/ASSET.md` (path, size, scale/up-axis/origin, node and animation names, camera). Use those names — don't open the `.blend` or guess.
+- Put each scene in its own component under the feature (e.g. `features/<f>/components/<Name>Scene.tsx`), **lazy-loaded** (`React.lazy`) so the 3D code never blocks first paint.
+- Load with `useGLTF` (Draco decoder set up) inside `<Suspense>` with a real fallback (a poster image or skeleton matching the layout); `useGLTF.preload` only on the page that uses it.
+- Animations via `useAnimations` with the contract's action names.
+- Performance: cap `dpr` (e.g. `[1, 2]`), render on demand when the scene is static (`frameloop="demand"`), keep lights/shadows minimal, and pause when off-screen.
+- Respect `prefers-reduced-motion` (no auto-rotate / loops; show a still). Give the canvas an accessible name (`aria-label`) and keep any key info in real HTML, not only in 3D.
+- Handle the error state: if WebGL is missing or the model fails to load, show the poster fallback — never a blank box.
+
 ## Using shadcn
 
 For any UI element, use the **`shadcn` skill** — it covers the full workflow for searching, inspecting, and installing components from the registry via the bundled MCP. Don't hand-write components that shadcn already provides.

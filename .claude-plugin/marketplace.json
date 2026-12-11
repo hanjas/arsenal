@@ -8,7 +8,7 @@
     {
       "name": "loadout",
       "source": "./plugins/loadout",
-      "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards."
+      "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards. Plus /blender: a senior Blender artist agent that pitches creative 3D concepts and builds them in your open Blender."
     },
     {
       "name": "recall",
