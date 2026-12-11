@@ -58,11 +58,16 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >    - **Streaming** (if planned): events arrive incrementally, the UI's Stop action aborts the request, and the backend aborts the upstream call on client disconnect (check the code path if you can't observe it).
 >    - **Live smoke test:** only if a real key is available in the environment — run the opt-in live tests (e.g. `AI_LIVE_TESTS=1`) once. If there's no key, report it **not run** — never as passed. Not-run live checks are not failures by themselves.
 >
+> 4c. **3D asset checks** — only if `<feature-dir>/PLAN.md` has a **3D assets** section. For each asset:
+>    - **Built:** the export file named in `<feature-dir>/3d/<asset>/ASSET.md` exists at that path in the app. A task left `blocked — Blender not connected` in `PROGRESS.md` is a **failure** (not built), with the note "open Blender and re-run `/build`".
+>    - **Within limits:** file size, tri count, and texture sizes from `ASSET.md` meet the plan's limits.
+>    - **Shows on the page:** with the Playwright MCP, open the screen, wait for the model to load, and screenshot it at 1440 and 390 — the canvas is not blank and there are no WebGL/loader errors in the console. Then load once with reduced motion and once with the model URL blocked: the still/poster fallback shows, not a blank box. If Playwright isn't available, report these **not run** — never passed.
+>
 > 5. **Write the report** to `<feature-dir>/VERIFY.md` (see template): every check with pass/fail, each functional criterion with the result, the UI-check and AI-check results, and a clear list of failures and gaps vs the plan — described precisely (where it is, what's wrong) but **not fixed**.
 >
 > 6. **Save a short summary to recall** via `save_memory` (`type: project`, `title`: "<name> — verify", `importance: 4`, `project_ref` = the concept name) if recall is available; skip silently if not.
 >
-> 7. **Verdict:** state clearly whether it's ready for `/ship` or needs fixes via `/build`. Unlogged UI mismatches, a leaked AI key, and failing checks block; not-run visual and live-AI checks are noted, not blocking.
+> 7. **Verdict:** state clearly whether it's ready for `/ship` or needs fixes via `/build`. Unlogged UI mismatches, a leaked AI key, a missing or over-budget 3D asset, and failing checks block; not-run visual and live-AI checks are noted, not blocking.
 
 ## VERIFY.md template
 
@@ -96,6 +101,9 @@ Verified: <timestamp>
 - Streaming + cancel: <pass/fail | n/a>
 - Live smoke test: <pass/fail | not run — no key available>
 
+## 3D asset checks (if the plan has a 3D assets section)
+- <asset>: built <pass/fail> · limits <pass/fail — MB, tris> · shows on page <pass/fail | not run> · fallback <pass/fail | not run>
+
 ## Failures & gaps
 <each problem: where it is, what's wrong — report only, not fixed>
 
@@ -112,5 +120,6 @@ Verified <date>.
 - Verify against the plan's acceptance criteria, not just "it compiles".
 - If a `UI-SPEC.md` exists, check `acceptance.md` and contrast against the tokens; report unlogged spec mismatches as **failures** and `PROGRESS.md`-logged ones as **accepted deviations**. If the Playwright MCP is unavailable, mark visual checks **not run**, never passed.
 - If the plan has an **AI integration** section, run the AI checks; a leaked key is always a **failure**, and a live smoke test without a key is **not run**, never passed.
+- If the plan has a **3D assets** section, run the 3D checks; a missing or over-budget asset is a **failure**, visual checks without Playwright are **not run**.
 - Run via the verifier subagent on **Sonnet** (mechanical execution, not the session's model); keep the main session light.
 - Be honest and precise about failures — this stage's value is telling the truth.

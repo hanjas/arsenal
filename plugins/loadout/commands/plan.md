@@ -1,6 +1,6 @@
 ---
 description: Turn CONCEPT.md's "Build first" slice into a detailed, phased implementation plan (PLAN.md). Always runs its own technical clarifying round, then writes the plan. No code.
-argument-hint: (optional notes; --ui / --no-ui to force or skip the UI design phase; --ai / --no-ai to force or skip the AI integration questions; --feature <slug> to target a slice)
+argument-hint: (optional notes; --ui / --no-ui to force or skip the UI design phase; --ai / --no-ai to force or skip the AI integration questions; --3d / --no-3d to force or skip the 3D design phase; --feature <slug> to target a slice)
 ---
 
 You are running the **plan** stage of the development workflow. You turn the agreed concept into a concrete, phased implementation plan — and nothing more. Do **not** write code or scaffold the project. That is the `/build` stage.
@@ -43,25 +43,45 @@ Work conversationally, across turns. Keep context light — this stage only prod
      - **Limits** — per-user rate limit and max input/output size, if not obvious from the concept
      Don't ask the user for an exact model ID — record the model *tier* if they care (e.g. "fast/cheap" vs "most capable"); the build looks up the current ID from the provider's docs.
 
+   **3D questions (3D slices only).** Decide whether they apply:
+   - Read `.claude/loadout/config.yml` → `features.<feature-slug>.3d.mode` if present. `always` → ask; `never` → skip; `auto` (default/absent) → ask **only if the slice needs 3D content** — the concept/change mentions 3D, a 3D model/object/scene, GLB/glTF, three.js / React Three Fiber, WebGL, a product viewer/configurator, a 3D hero, or a rendered image/animation made in 3D. `--3d` in `$ARGUMENTS` forces it on; `--no-3d` forces it off.
+   - **If they apply,** add these to the same one-at-a-time round (skip any the concept already answers):
+     - **The 3D assets** — what each one is and where it shows (e.g. "hero object on the landing page", "rotating product in the viewer")
+     - **Target** per asset — real-time on the page (GLB) / pre-rendered image or video / both
+     - **Interaction** — static, auto-rotate/loop animation, scroll-driven, user can orbit/drag, configurable parts
+     - **Limits** — e.g. "fast on mobile" (defaults: ≤ 2 MB GLB, ≤ 100k tris per hero), or a video length/size
+     - **Feel** — mood/brand words, must-keep colours or shapes, references
+
 3. **Apply the standards.** Use `loadout:frontend-standards` and `loadout:backend-standards` for project structure, file layout, and conventions, so the plan's file hints match how the code will actually be organized. For AI slices also apply `loadout:ai-standards`: plan the `src/ai/` module, the env vars (key + `AI_MODEL`), the streaming contract, the mocked-client tests, and the AI UI states, and tag those tasks `Standards: ai-standards` so `/build` routes them to the `ai-engineer`.
+   For 3D slices: plan one task per asset tagged `Standards: blender-craft` (routed to the `blender-artist`), naming the export path in the app (e.g. `public/models/<asset>.glb`, or `public/media/` for renders). Plan the frontend task that shows it **after** it, tagged `frontend-standards` (its §10 covers 3D on the web). Fill the plan's **3D assets** section.
 
 4. **Draft a detailed phased plan** (see template) and show it inline for the user's thumbs-up. Each phase breaks into tasks, each task names the **file(s)** it touches and the phase has a **"Done when"** check. Note the **order/dependencies** between phases and which **standards** apply.
 
 5. **On approval, persist the plan.**
    - Write the plan to **`<feature-dir>/PLAN.md`**.
+   - **3D slices:** write/merge a `3d:` block into `features.<feature-slug>.3d` in `.claude/loadout/config.yml` (`mode`, `assets` — name + target each).
    - **AI slices:** write/merge an `ai:` block into `features.<feature-slug>.ai` in `.claude/loadout/config.yml` (`mode`, `provider`, `integration`, `capabilities`) and save the provider/integration choice to **recall** (`type: decision`, `importance: 3`, `project_ref` = the concept name) if available.
    - Save a short summary to **recall** via `save_memory` (`type: project`, `title`: "<name> — plan", `importance: 4`, `project_ref` = the concept name) if recall is available; skip silently if not.
 
 6. **UI design phase (frontend slices only).** Decide whether to run it:
    - Read `.claude/loadout/config.yml` → `features.<feature-slug>.ui.mode` if present. `always` → run; `never` → skip; `auto` (default/absent) → run **only if the slice touches frontend** (UI files, routes, or components in scope, or the plan/concept mentions screens/pages). Skip backend-only work and small tweaks that reuse existing patterns. `--ui` in `$ARGUMENTS` forces it on; `--no-ui` forces it off.
-   - **If skipping:** say so in one line and go to step 7.
+   - **If skipping:** say so in one line and go to step 6b.
    - **Bring your own design:** if the user supplied a Figma link or screenshots (in `$ARGUMENTS` or the feature's `ui.references`), tell the designer to skip wireframing and extract the spec from those.
    - **Run the designer — you own the approval gate (it can't talk to the user):**
      a. Spawn the **`ui-designer`** agent (Agent tool) with the "Build first" slice from `PLAN.md`, the `<feature-dir>` path, any reference, and the feature's `ui.*` config. It loads `loadout:ui-design`, drafts the design, and **returns a summary + wireframe paths**.
      b. **You present** that summary and the wireframe paths to the user and collect feedback. On change requests, **re-spawn** the designer with the feedback (it loops over wireframes + spec only). Repeat until the user approves.
      c. **On approval, persist:** confirm the designer wrote `<feature-dir>/UI-SPEC.md` and `<feature-dir>/ui/{tokens.json, acceptance.md, wireframes/*.html}`. Stamp `UI-SPEC.md`'s frontmatter `plan_hash` = `git hash-object <feature-dir>/PLAN.md`. Write/merge the `ui:` block into `features.<feature-slug>.ui` in `.claude/loadout/config.yml` (`mode`, `archetype`, `preset`, `references`, `designSystem`). Save the archetype/preset choice to **recall** (`type: decision`, `importance: 3`, `project_ref` = the concept name) if available.
 
-7. **Stop.** Tell the user the plan (and the UI design, if it ran) is saved, name the paths, and that `/build` is the next stage. Do not start building.
+6b. **3D design phase (3D slices only — when the plan has a 3D assets section).** The visual idea is picked now, so `/build` can run without stopping.
+   - **Check Blender.** Load the Blender MCP tools with ToolSearch (one call) and run a cheap check (e.g. `get_objects_summary`). Not connected → tell the user to open Blender with the MCP add-on and ask via **AskUserQuestion**: *I opened it — check again* / *Skip 3D pitch for now* (the plan keeps its 3D tasks; re-run `/plan` later to pick the idea). Don't block the rest of the plan.
+   - **Brief.** Write `<feature-dir>/3d/BRIEF.md` from the 3D answers (job, viewer & moment, target, interaction, limits, feel, must keep, references) — one block per asset, plus the slice's UI tokens/palette if `UI-SPEC.md` exists so the 3D matches the app.
+   - **Pitch — you own the approval gate (the agent can't talk to the user):**
+     a. Spawn the **`blender-artist`** agent with `Mode: PITCH. job-dir: <feature-dir>/3d/`. Each of its 3 concepts is one **visual direction covering every asset** in the slice, so they look like one family.
+     b. **You present** the 3 concepts short (name, tier, one-line idea, why it fits) and ask via **AskUserQuestion**: A / B / C (agent's pick first, marked Recommended). The user may type a mix or changes. If they want new ideas, re-spawn with their feedback.
+     c. **On a pick, persist:** record it under `## Chosen` at the bottom of `<feature-dir>/3d/CONCEPTS.md` (with any user notes) and stamp its frontmatter `plan_hash` = `git hash-object <feature-dir>/PLAN.md`. Don't edit `PLAN.md` here (it would make the UI design's `plan_hash` stale) — the plan's 3D section already points at `3d/CONCEPTS.md`.
+   - **Remind:** tell the user to have Blender open when `/build` runs.
+
+7. **Stop.** Tell the user the plan (and the UI design / 3D concept, if they ran) is saved, name the paths, and that `/build` is the next stage. Do not start building.
 
 ## PLAN.md template
 
@@ -77,6 +97,9 @@ From CONCEPT.md — "Build first" slice.
 ## AI integration
 <AI slices only — omit otherwise. Provider · integration style (SDK / framework) · model tier · capabilities (streaming, structured output, tools, RAG) · env vars · streaming/event contract · limits (rate, input/output size) · live smoke test flag>
 
+## 3D assets
+<3D slices only — omit otherwise. Chosen direction: see `3d/CONCEPTS.md` → `## Chosen`. Per asset: name · where it shows · target (GLB / render / video) · interaction · limits (tris, MB, texture size, length) · export path in the app>
+
 ## Phases
 
 ### Phase 1 — <title>
@@ -85,7 +108,7 @@ From CONCEPT.md — "Build first" slice.
 - <task>
     · <file or module it touches>
 - Done when: <concrete, checkable criteria>
-- Standards: <frontend-standards / backend-standards / ai-standards — any that apply>
+- Standards: <frontend-standards / backend-standards / ai-standards / blender-craft — any that apply>
 
 ### Phase 2 — <title>
 - ...
@@ -107,4 +130,5 @@ Plan created <date>. Ready for /build.
 - No code, no scaffolding of the app — only the plan (the `.claude/loadout/` scaffold is fine to create when a concept was pasted).
 - Don't write `PLAN.md` or save to recall until the user approves the drafted plan.
 - Run the **UI design phase** (ui-designer agent) for frontend slices per the feature's `ui.mode` / `--ui` / `--no-ui`. The agent drafts and returns; **you** own its approval gate (present, collect feedback, re-spawn until approved) — never let it converse with the user directly. Persist `UI-SPEC.md`, the feature's `ui:` config, and `plan_hash` only after approval.
+- For 3D slices (per `3d.mode` / `--3d` / `--no-3d`), include the 3D questions, fill the plan's **3D assets** section, and run the **3D design phase**: the `blender-artist` pitches 3 directions and **you** own the pick. Never let it talk to the user directly.
 - Keep it concise and concrete.

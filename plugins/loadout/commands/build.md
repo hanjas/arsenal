@@ -21,6 +21,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 
 1. **Check inputs.** Confirm `<feature-dir>/PLAN.md` exists. If not, stop and tell the user to run `/plan` first. Read it enough to confirm it has phases; don't load the whole thing into deep context — the orchestrator will.
    If `<feature-dir>/UI-SPEC.md` exists, this slice has an approved UI design. **Check it's current:** compare its frontmatter `plan_hash` to `git hash-object <feature-dir>/PLAN.md`. If they differ, warn the user that `PLAN.md` changed since the design was approved and ask via **AskUserQuestion** whether to **re-run `/plan`** (recommended — refresh the design) or **proceed anyway**. Pass the design's existence and the `<feature-dir>/ui/` paths to the orchestrator.
+   If `PLAN.md` has a **3D assets** section, check `<feature-dir>/3d/CONCEPTS.md` has a `## Chosen` direction. **Missing** → ask via **AskUserQuestion**: **re-run `/plan`** to pick one (recommended) / **use the agent's own pick** (its recommended concept) / **skip 3D tasks** this run. **Stale** (its `plan_hash` ≠ `git hash-object <feature-dir>/PLAN.md`) → warn and ask **re-run `/plan`** / **proceed anyway**, like the UI design check.
 
 2. **Run setup first (every build run).** Before launching the orchestrator:
    a. **Check the working tree.** Run `git status`. If there are uncommitted changes or untracked files, stop, show them, and ask the user how to proceed via the **AskUserQuestion** tool: **Commit them**, **Stash them aside** (restore later with `git stash pop`), or **Cancel** the build. Act on the choice; never switch branches over a dirty tree.
@@ -28,10 +29,13 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
    c. **Confirm the base branch.** Show the user the `baseBranch` from the config and confirm it via the **AskUserQuestion** tool. If they pick a different branch, update `config.yml`.
    d. **Fetch latest base.** Run `git fetch origin` so the feature branch starts from the newest base.
    e. **Feature branch.** Build the branch name from `branchTemplate`, replacing `{slug}` with `activeFeature` (the resolved `<feature-slug>`). If that branch already exists, switch to it and **reuse it as-is** (don't auto-merge base into it — avoids surprise merges). Otherwise create it from the **latest base**: `git switch -c <feature-branch> origin/<baseBranch>`. All building happens on this feature branch — never on the base branch.
+   f. **Blender check (3D slices only — the plan has 3D tasks you aren't skipping).** Load the Blender MCP tools with ToolSearch (one call) and run a cheap check (e.g. `get_objects_summary`). Not connected → **pause and ask** via **AskUserQuestion**: **I opened Blender — check again** (recommended; repeat the check) / **Skip 3D tasks this run** (they are marked `blocked — Blender not connected` and everything else builds) / **Cancel** the build. Tell the orchestrator whether 3D tasks run.
 
 3. **Launch the orchestrator.** Spawn ONE subagent (Agent tool, `subagent_type: general-purpose`) as the **build orchestrator**, hand it the brief below **and the `<feature-dir>` path** so it reads/writes the slice's artifacts. Then relay its progress updates and final summary to the user. Do not build anything yourself.
 
-4. **Relay & stop.** When the orchestrator finishes, summarize what was built, what's left (any blocked items), and that `/verify` or `/ship` is the next stage.
+4. **Blender dropped mid-build?** If the orchestrator reports 3D tasks `blocked — Blender not connected`, ask via **AskUserQuestion**: **I opened Blender — finish the 3D tasks** (re-launch the orchestrator for just those tasks and the tasks that depend on them) / **Leave them blocked** (verify will report them).
+
+5. **Relay & stop.** When the orchestrator finishes, summarize what was built, what's left (any blocked items), and that `/verify` or `/ship` is the next stage.
 
 ## Orchestrator brief (pass this to the subagent)
 
@@ -55,6 +59,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >    - **`frontend-engineer`** for UI / React / frontend tasks
 >    - **`backend-engineer`** for API / NestJS / Prisma / data tasks
 >    - **`ai-engineer`** for AI tasks (tagged `Standards: ai-standards`) — provider client, prompts, streaming endpoints, structured output, tools/agents, embeddings/retrieval
+>    - **`blender-artist`** for 3D asset tasks (tagged `Standards: blender-craft`) — models, scenes, GLB exports, renders, animations, made in the user's open Blender
 >    If a task spans more than one, split it so each expert gets its part (e.g. the streaming endpoint to `ai-engineer`, the chat screen to `frontend-engineer`). (If an expert agent type isn't available to you, fall back to a `general-purpose` worker and include the standard-reading mandate in its brief.)
 >    **Hand each worker only its slice.** A worker re-reads everything it has opened on every step it takes, so a brief that points at whole documents is the most expensive kind. The brief must be enough to start work without opening `PLAN.md`, `CONCEPT.md`, or the full `UI-SPEC.md`. Put in it:
 >    - the specific task, its **"Done when"** line, and any plan **Decisions** that affect it — pasted in, not referenced
@@ -65,6 +70,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >    - **frontend, after a backend task in the same phase:** have the backend worker write its API contract (routes, request/response shapes) to a short file under `<feature-dir>/api/`, and give the frontend worker that path, so it never reads backend code
 >    **For a frontend worker when a `UI-SPEC.md` exists,** also hand it the spec path with the **exact line ranges** of its screen(s) and of the Global decisions section (from your index, step 4) — each screen section already carries its component map and required states (loading/empty/error/success/partial) — plus the **tokens path** (`<feature-dir>/ui/tokens.json`). Don't point workers at `ui/acceptance.md` (it restates the spec's states for `/verify`), and name a wireframe only if the layout isn't clear from the spec section. The theme is already applied (step 2b) — the worker consumes tokens, never edits theme files.
 >    A **backend** worker gets a `UI-SPEC.md` line range only when the API it builds feeds a screen — then just that screen's range.
+>    **For 3D work when `PLAN.md` has a "3D assets" section,** brief the `blender-artist` with `Mode: BUILD`, `job-dir: <feature-dir>/3d/`, the asset name, that asset's line from the 3D assets section (target, interaction, limits), the **export path** in the app, and "build the `## Chosen` direction in `CONCEPTS.md`". It writes the asset contract `<feature-dir>/3d/<asset>/ASSET.md` (file path, size, scale/up-axis/origin, node and animation names, suggested camera). **Run each 3D task before the frontend task that shows it**, and hand that frontend worker only the `ASSET.md` path — never the `.blend`. Run 3D tasks one at a time (one Blender). If the agent reports Blender isn't connected, mark the task and its dependents `blocked — Blender not connected` and carry on with the rest.
 >    **For AI work when `PLAN.md` has an "AI integration" section,** hand the `ai-engineer` that section (provider, integration style, model tier, capabilities, env vars, limits). Hand a frontend worker building an AI surface the **streaming/event contract** the `ai-engineer` reported, and tell it to also load `loadout:ai-standards` (§9 AI UI states). Run the AI backend task before the AI UI task that consumes it.
 > 4. As tasks move, update their status in `<feature-dir>/PROGRESS.md` (`pending` → `in-progress` → `done`, or `blocked` with a reason).
 >    Workers run only a quick typecheck on their own files — they don't run full lint/build/tests.
@@ -135,4 +141,5 @@ Updated: <date> (after <slice> Phase N)
 - Keep `PROGRESS.md` current — it's the source of truth for where the build stands.
 - Standards are mandatory: the orchestrator names and locates the applicable standard for each task, and every worker must read it before writing code. Use the shadcn MCP for UI. AI tasks go to the `ai-engineer`, which also looks up the provider's current docs before coding.
 - When a `UI-SPEC.md` is present: apply its tokens once in Phase 0 (workers never edit theme files), build frontend against the spec, and log every deviation (minor/structural) to `PROGRESS.md`. If `plan_hash` is stale, resolve that before building.
+- 3D tasks go to the `blender-artist`, one at a time, before the frontend task that shows them; frontend gets only `3d/<asset>/ASSET.md`. Check Blender before launching; if it's not open, pause and ask — never fake a 3D asset with a placeholder and call it done.
 - Don't re-ask product/plan questions already settled; only surface a genuine blocker.
