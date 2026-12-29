@@ -1,7 +1,7 @@
 {
   "name": "loadout",
-  "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, UI-design, creative art-direction (portfolios), and Blender 3D agents and their standards.",
-  "version": "0.6.0",
+  "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, UI-design, creative art-direction (portfolios), Blender 3D, and researcher agents and their standards. /research digs into tech, papers, online discussions, history, docs, or any topic and writes a detailed, cited document shaped to what you need.",
+  "version": "0.8.0",
   "author": {
     "name": "Roshan",
     "email": "roshan.hanjas@gmail.com"
