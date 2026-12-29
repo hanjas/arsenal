@@ -8,7 +8,7 @@
     {
       "name": "loadout",
       "source": "./plugins/loadout",
-      "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards. Portfolios and personal sites get an award-level creative director: it studies references it picks itself, pitches 3 directions as rendered key frames, specs every frame (light, material, type, motion), and art-reviews the build until it meets the bar."
+      "description": "A guided dev workflow for React + NestJS apps: brainstorm, split big concepts into phases, plan, build, verify, and ship, with expert frontend, backend, AI-integration, and UI-design agents and their coding standards. Portfolios and personal sites get an award-level creative director: it studies references it picks itself, pitches 3 directions as rendered key frames, specs every frame (light, material, type, motion), and art-reviews the build until it meets the bar. A researcher agent (/research) digs into tech, papers, online discussions, history, docs, or any topic and writes a detailed, cited document shaped to what you need."
     },
     {
       "name": "recall",
