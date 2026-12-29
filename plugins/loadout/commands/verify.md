@@ -1,6 +1,6 @@
 ---
 description: End-to-end verification of the built slice. Runs static checks and functionally runs the app against the plan's acceptance criteria, then writes a VERIFY.md report. Report only — it does not fix code.
-argument-hint: (optional notes; --feature <slug> to target a slice)
+argument-hint: (optional notes; --feature <slug> to target a slice; --autopilot when run by /mission)
 ---
 
 You are running the **verify** stage of the development workflow. You confirm the built slice actually works as the plan promised, and you **report the truth** — you do **not** fix code. Fixing is the `/build` stage.
@@ -25,7 +25,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 
 2b. **Art-direction review (creative slices only: `<feature-dir>/UI-SPEC.md` has a `## Key frames` section).** In the same message as the verifier, spawn the **`creative-designer`** with `Mode: REVIEW. feature-dir: <feature-dir>. round: verify`. It runs on the session's model, not Sonnet, because judging the look is the point. Give the two agents different ports (verifier: its usual; designer: the next free one). When both are done, append an **Art-direction checks** section to `<feature-dir>/VERIFY.md` with each key frame's average, any frame-rule failures, the capture paths, and the designer's verdict. A **FIX** verdict blocks `/ship`, unless every open item is already logged in `PROGRESS.md` as `art-direction: open`, in which case they are listed as **accepted deviations** and the user is told plainly.
 
-3. **Relay & stop.** Summarize the verdict and point to the next stage: `/ship` if everything's green, or `/build` to fix if not. For creative slices, name the 2–3 weakest key frames and their capture paths so the user can look.
+3. **Relay & stop.** Summarize the verdict and point to the next stage: `/ship` if everything's green, or `/build` to fix if not (on `--autopilot`, just return the verdict to the caller — `/mission` runs the fix loop). For creative slices, name the 2–3 weakest key frames and their capture paths so the user can look.
 
 ## Verifier brief (pass this to the subagent)
 
@@ -42,7 +42,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 >
 > **Re-verify:** if a previous `<feature-dir>/VERIFY.md` exists with failures, re-check **only** the failed items and anything the fix-up commits touched; carry the earlier passes over, marked `pass (earlier run)`. Don't redo the whole report.
 >
-> 3. **Functional checks** — actually **run the app** and exercise the key flows / acceptance criteria from the plan (start the server/app, hit the main paths, confirm expected behavior). Capture what you observed. **Stop/clean up** anything you started when done.
+> 3. **Functional checks** — actually **run the app** and exercise the key flows / acceptance criteria from the plan (start the server/app, hit the main paths, confirm expected behavior). Capture what you observed. **Stop/clean up** anything you started when done. If the usual port is taken (e.g. `/mission` keeps the app running for the user), start yours on a free port — **never stop a process you didn't start**.
 >
 > 4. **UI design checks** — only if `<feature-dir>/UI-SPEC.md` and `<feature-dir>/ui/acceptance.md` exist:
 >    - Use the **Playwright MCP** to screenshot each screen at **1440** and **390**, in **light** and **dark** (or only the themes listed in `tokens.json` → `$meta.themes`, when present, e.g. a dark-only portfolio), and check **every line** of `acceptance.md`.

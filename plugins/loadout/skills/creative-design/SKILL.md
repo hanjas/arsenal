@@ -19,7 +19,7 @@ The person usually has **no reference and no design vocabulary**. That's expecte
 
 ## Where this stops
 - **Code craft** (structure, naming, Tailwind mechanics, R3F setup rules) → `loadout:frontend-standards`.
-- **3D models** → the `blender-artist`, via `/plan`'s 3D phase and `/build`. You name each hero asset, its job and the key frames it must satisfy.
+- **3D models** → the `blender-artist`, via `/plan`'s 3D design step and `/build`. You name each hero asset, its job and the key frames it must satisfy.
 - Outputs follow the same contract as `ui-design` (UI-SPEC.md, tokens.json, wireframes, acceptance.md), plus the creative files below. `/build` and `/verify` work with both.
 
 ## Inputs

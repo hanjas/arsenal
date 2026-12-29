@@ -1,13 +1,23 @@
 ---
-description: Split a big concept into ordered, shippable phases. Writes a ROADMAP.md plus one small CONCEPT.md per phase, so each phase can be run on its own with /mission --feature <phase>. Works from any source — a loadout CONCEPT.md, a teardown output, a PRD, or a pasted doc. No planning, no code.
+description: Split a big concept into ordered, shippable phases. Writes a roadmap (also the live progress tracker) plus one small CONCEPT.md per phase. Run it on its own, then run all phases with /mission --roadmap <slug> (or one at a time with /mission --feature <phase>). /mission also calls it on autopilot after a brainstorm. Works from any source — a loadout CONCEPT.md, a teardown output, a PRD, or a pasted doc. No planning, no code.
 argument-hint: "<path to the big concept, or paste it> (optional — --feature <slug> to use that feature's CONCEPT.md, --status to refresh an existing roadmap)"
 ---
 
 You are running the **phases** stage. The user has a concept that is **too big for one mission**. Your job: split it into **ordered phases**, each small enough for one `/mission` run, and write a ready-to-use `CONCEPT.md` for every phase. Nothing more.
 
-Do **not** plan tasks, write code, or start `/mission`. This is a standalone command — it does not change or call `/mission`; the user runs each phase themselves.
+Do **not** plan tasks, write code, or start `/mission`. Run on its own, it stops after writing the roadmap and the user runs the phases. `/mission` also calls it on autopilot (see **Autopilot mode** below).
 
 Input (may be empty): $ARGUMENTS
+
+## Autopilot mode (`--autopilot`, called by `/mission`)
+
+`/mission` calls this right after a brainstorm, with `--autopilot --feature <slug> --mission-branch <branch>`. Same steps, with these changes:
+- **Step 1:** the source is `.claude/loadout/<slug>/CONCEPT.md`. Don't ask which one. Use `<slug>` itself as `<concept-slug>` (don't derive a new one), so the roadmap, the mission branch and the concept folder share one name.
+- **Step 2:** don't ask clarifying questions — decide yourself from the concept, the code and the standards, and write each choice in the roadmap's **Shared decisions** as `topic → choice (auto: why)`. Ask only if it's truly blocking (something only the user can give) — then stop and return `BLOCKED: <question> | <options>`.
+- **Size check first.** If the whole concept fits in **one** phase by the sizing rule in Step 3, write nothing and return exactly **`SINGLE`**. Mission then runs it as one slice.
+- **Step 4:** no approval. Show the table and the sizing paragraph as information, then write the files.
+- **Step 5:** don't offer the `CLAUDE.md` seed. In each phase's `features:` entry also write `baseBranch: <mission-branch>`, so the phase branches from and merges back into the mission branch. Set the roadmap's **Mission branch** line to `<mission-branch>` and its **Base** line to the concept's `features.<slug>.baseBranch` (or the top-level `baseBranch`).
+- **Step 6:** don't print commands or stop — return exactly **`ROADMAP <roadmap path>`**.
 
 ## Step 1: Find the big concept
 
@@ -50,7 +60,7 @@ Show it inline as a table plus one short paragraph on **how you sized phases and
 | # | Phase | What the user can do after it | Depends on | Size |
 |---|---|---|---|---|
 
-Then ask via **AskUserQuestion**: *Looks good — write it* / *Change it* (user says what: merge, split, reorder, move a feature). Loop until approved. Write nothing to disk before approval.
+Then ask via **AskUserQuestion**: *Looks good — write it* / *Change it* (user says what: merge, split, reorder, move a feature). Loop until approved. Write nothing to disk before approval. (Autopilot: no approval — see above.)
 
 ## Step 5: Write the files (on approval)
 
@@ -68,12 +78,15 @@ Phase slug: `<concept-slug>-p<N>-<short-name>`, e.g. `acme-pm-p1-auth-projects`.
 
 ## Step 6: Hand off and stop
 
-Print the phase list with the exact command for each, in order:
+Print the phase list, then the two ways to run it:
 
 ```
-Phase 1 — <name>   /loadout:mission --new --feature <phase-1-slug>
-Phase 2 — <name>   /loadout:mission --new --feature <phase-2-slug>   (after phase 1)
+Phase 1 — <name>
+Phase 2 — <name>   (after phase 1)
 ...
+
+All phases on autopilot:  /loadout:mission --roadmap <concept-slug>
+One phase at a time:      /loadout:mission --feature <phase-slug>
 ```
 
 Say where the roadmap is, and that `/loadout:phases --status` refreshes it. Then **stop**. Don't start a mission.
@@ -81,10 +94,13 @@ Say where the roadmap is, and that `/loadout:phases --status` refreshes it. Then
 ## Status mode (`--status`)
 
 Find the roadmap (ask if several). For each phase folder, set its status from what's there:
-- no `PLAN.md` → **not started**
-- `PLAN.md`, no green `VERIFY.md` → **in progress**
+- no `PLAN.md` → **pending**
+- `PLAN.md`, `PROGRESS.md` missing or unfinished → **building**
+- built, no `VERIFY.md` → **verifying**; red `VERIFY.md` → **fixing**
 - green `VERIFY.md` → **verified**
-- a PR was opened (per `PROGRESS.md` / git branch pushed) → **shipped**
+- PR open (check `gh pr list --head feat/<phase-slug>`) → **shipped**; PR merged → **merged**
+
+`/mission` uses the same statuses (plus `planning`) while it runs the phases.
 
 Update the Status column in the roadmap, print the table, and name the **next phase to run** with its command. Report only — nothing else changes.
 
@@ -96,6 +112,10 @@ Update the Status column in the roadmap, print the table, and name the **next ph
 - **Source:** <path or "pasted">
 - **Created:** <date>
 - **Phases:** <M>
+- **Base:** <the branch the final PR targets — set by /mission, or "—">
+- **Mission branch:** <feat/<concept-slug>, or "—" until /mission runs it>
+- **App:** <URL while /mission keeps it running, or "—">
+- **Final PR:** <URL, or "—">
 
 ## Big picture
 <3–5 lines: what the full product is>
@@ -104,9 +124,11 @@ Update the Status column in the roadmap, print the table, and name the **next ph
 <one short paragraph>
 
 ## Phases
-| # | Phase | Slug | User can do after it | Depends on | Status |
-|---|---|---|---|---|---|
-| 1 | <name> | <slug> | <outcome> | — | not started |
+| # | Phase | Slug | User can do after it | Depends on | Status | Fix rounds | PR |
+|---|---|---|---|---|---|---|---|
+| 1 | <name> | <slug> | <outcome> | — | pending | — | — |
+
+Status: `pending → planning → building → verifying → fixing → verified → shipped → merged`. This table is the live progress tracker — `/mission` updates it as it runs and reads it to resume.
 
 ## Not planned
 <capabilities left out on purpose, and why>
@@ -161,13 +183,13 @@ Same shape as `/brainstorm`'s `CONCEPT.md`, so `/plan` and `/mission` read it as
 <only ones that matter for this phase>
 
 ## Status
-Phase concept created <date>. Ready for /loadout:mission --new --feature <phase-slug>.
+Phase concept created <date>. Ready for /loadout:mission --feature <phase-slug> (or the whole roadmap with /loadout:mission --roadmap <concept-slug>).
 ```
 
 ## Rules
-- Standalone. Never edit `/mission` or chain into it; the user runs each phase.
+- Never start a mission yourself. Standalone, you stop after writing; on autopilot, you return `SINGLE` or `ROADMAP <path>` to `/mission`.
 - Working slices only — every phase is usable end to end and ships on its own.
 - Every capability goes in exactly one phase or in "Not planned". Nothing silently dropped.
-- Approval before writing. Never overwrite an existing `CONCEPT.md`, `PLAN.md`, or `CLAUDE.md` without asking.
+- Approval before writing (skipped on autopilot). Never overwrite an existing `CONCEPT.md`, `PLAN.md`, or `CLAUDE.md` without asking.
 - Same stack and shared decisions in every phase.
 - No task planning, no code. Plain words, short sentences.
