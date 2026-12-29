@@ -18,6 +18,8 @@ Everything a loadout run produces lives under the project's `.claude/loadout/` f
   <feature-slug>/            one folder per slice
     CONCEPT.md  PLAN.md  PROGRESS.md  VERIFY.md  UI-SPEC.md
     ui/ { tokens.json, acceptance.md, wireframes/*.html }
+        + PROFILE.md, REFS.md, refs/ (study only), DIRECTIONS.md, directions/<X>/{index.html,kf-*.png},
+          ART-REVIEW.md, review/round-<n>/   (creative slices only: portfolios / personal sites)
     api/*.md                 API contracts handed from backend to frontend workers (written by /build)
 ```
 

@@ -83,6 +83,7 @@ src/
 - Performance: cap `dpr` (e.g. `[1, 2]`), render on demand when the scene is static (`frameloop="demand"`), keep lights/shadows minimal, and pause when off-screen.
 - Respect `prefers-reduced-motion` (no auto-rotate / loops; show a still). Give the canvas an accessible name (`aria-label`) and keep any key info in real HTML, not only in 3D.
 - Handle the error state: if WebGL is missing or the model fails to load, show the poster fallback — never a blank box.
+- **Creative slices** (the spec has key frames): light, materials, post FX and type-in-image follow the spec's `## Art direction` and the plugin's `ui/creative-craft.md`. Use an environment map for anything reflective, tone mapping on, and no default grey materials. Expose `?kf=<id>` to jump to each key frame, and check your frames visually before calling the task done.
 
 ## Using shadcn
 
