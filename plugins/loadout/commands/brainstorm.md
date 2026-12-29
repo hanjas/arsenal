@@ -68,7 +68,7 @@ activeFeature: <feature-slug>
 features:
   <feature-slug>:
     createdAt: <date>
-    # ui: block is added by /plan's UI design phase
+    # ui: block is added by /plan's UI design step
     # ai: block is added by /plan for AI slices
 ```
 

@@ -31,7 +31,7 @@ Every step you take re-reads everything you have opened so far, so reading is yo
 
 ## Building against an approved UI design
 If your brief includes a `UI-SPEC.md` screen, its component map, required states, and a tokens path:
-- The theme is **already applied** — the orchestrator wrote the tokens into the theme CSS in Phase 0. **Do not edit theme files.** Consume tokens via Tailwind / shadcn classes; never hardcode hex.
+- The theme is **already applied** — the orchestrator wrote the tokens into the theme CSS in Step 0. **Do not edit theme files.** Consume tokens via Tailwind / shadcn classes; never hardcode hex.
 - Build **every** listed state (loading / empty / error / success / partial) and the responsive behaviour at 1440 and 390.
 - Follow the component map: install the mapped shadcn item; build `new` elements per `frontend-standards`.
 - **Deviations — report them, two tiers:**
