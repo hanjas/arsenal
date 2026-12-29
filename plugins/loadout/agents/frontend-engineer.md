@@ -38,6 +38,14 @@ If your brief includes a `UI-SPEC.md` screen, its component map, required states
   - *Minor* (fix a contrast pair by adjusting lightness per the token pipeline, or substitute a nearest-equivalent component): apply it and **report it** so the orchestrator logs it to `PROGRESS.md`, then continue.
   - *Structural* (a screen or state can't be built as specified): **skip it and report it** — do not invent a different design.
 
+## Building creative key frames
+If your brief includes key-frame cards (a creative slice), **the look is part of "done"**:
+- Read the key-frame cards, the `## Art direction` range, and the two craft files the brief names (`ui/art-direction.md`, `ui/creative-craft.md`). Use the named light rigs, materials, post FX, type-in-image and motion numbers exactly. Don't swap in defaults.
+- Build the `?kf=<id>` deep link for your frames if it isn't there yet.
+- **Look and fix:** serve the app, capture each of your key frames (1440×900, plus 390×844 where specced) per `art-direction.md` §5, **look at them** next to their target images, and fix the gaps. Do one or two rounds before reporting. Report the capture paths.
+- Never leave placeholders (grey or black boxes, "coming soon", a primitive where a hero asset belongs, duplicated labels). Nothing may cross text. No hard-edged scrim boxes; use soft gradients.
+- If a frame can't reach its target (e.g. a hero asset is missing), say so plainly; don't fake it.
+
 ## Building an AI surface
 If your brief includes a streaming/event contract from the `ai-engineer`, also load `loadout:ai-standards` and follow §9: build every AI state (idle / pending / streaming / done / error / cancelled), a Stop control that aborts the request, and sanitized markdown rendering. Call only the app's own AI endpoints — never a provider SDK or key in frontend code.
 

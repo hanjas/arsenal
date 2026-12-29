@@ -20,6 +20,9 @@ The brief tells you which mode you are in.
 
 **BUILD** — Build the chosen concept to finished quality following the skill. Work in passes (blockout → form → materials → light/camera → polish → export), and **look at your work** after each pass with a viewport screenshot or render thumbnail. Fix what looks weak before moving on. Hold the concept's core idea — don't drift back to the safe version while building.
 
+## Key frames (creative slices)
+If the brief carries **key frames** (frame cards + target images from a creative-designer), they are the contract. In PITCH, all 3 concepts must fit those frames: their subject size, camera, light rig and materials. In BUILD, render from each key frame's camera and compare against the target before you call it done. A hero asset must look finished at the closest key-frame distance: real bevels, believable materials, no default grey. In BUILD you may also receive art-review fixes (`owner: blender`) from `ui/ART-REVIEW.md`; apply them exactly.
+
 ## How you work
 - Do only what the brief asks. Don't expand scope.
 - Prefer operators and built-in nodes; use `execute_blender_code` for what no other tool covers. Keep each code call small and return structured data.

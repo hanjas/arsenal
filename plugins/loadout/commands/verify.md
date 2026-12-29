@@ -23,7 +23,9 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 
 2. **Launch the verifier.** Spawn ONE subagent (Agent tool, `subagent_type: general-purpose`, `model: sonnet`) as the **verifier**, hand it the brief below **and the `<feature-dir>` path**. The verifier's work is mechanical execution — running checks and writing the report, not product judgment — so it runs on **Sonnet** to conserve plan usage rather than the session's model. Keep the main session thin — relay its report.
 
-3. **Relay & stop.** Summarize the verdict and point to the next stage: `/ship` if everything's green, or `/build` to fix if not.
+2b. **Art-direction review (creative slices only: `<feature-dir>/UI-SPEC.md` has a `## Key frames` section).** In the same message as the verifier, spawn the **`creative-designer`** with `Mode: REVIEW. feature-dir: <feature-dir>. round: verify`. It runs on the session's model, not Sonnet, because judging the look is the point. Give the two agents different ports (verifier: its usual; designer: the next free one). When both are done, append an **Art-direction checks** section to `<feature-dir>/VERIFY.md` with each key frame's average, any frame-rule failures, the capture paths, and the designer's verdict. A **FIX** verdict blocks `/ship`, unless every open item is already logged in `PROGRESS.md` as `art-direction: open`, in which case they are listed as **accepted deviations** and the user is told plainly.
+
+3. **Relay & stop.** Summarize the verdict and point to the next stage: `/ship` if everything's green, or `/build` to fix if not. For creative slices, name the 2–3 weakest key frames and their capture paths so the user can look.
 
 ## Verifier brief (pass this to the subagent)
 
@@ -43,7 +45,7 @@ Call the resolved path `<feature-dir>` = `.claude/loadout/<feature-slug>/` for t
 > 3. **Functional checks** — actually **run the app** and exercise the key flows / acceptance criteria from the plan (start the server/app, hit the main paths, confirm expected behavior). Capture what you observed. **Stop/clean up** anything you started when done.
 >
 > 4. **UI design checks** — only if `<feature-dir>/UI-SPEC.md` and `<feature-dir>/ui/acceptance.md` exist:
->    - Use the **Playwright MCP** to screenshot each screen at **1440** and **390**, in **light** and **dark**, and check **every line** of `acceptance.md`.
+>    - Use the **Playwright MCP** to screenshot each screen at **1440** and **390**, in **light** and **dark** (or only the themes listed in `tokens.json` → `$meta.themes`, when present, e.g. a dark-only portfolio), and check **every line** of `acceptance.md`.
 >    - Check **contrast** against `<feature-dir>/ui/tokens.json` (text/bg ≥ 4.5:1, UI/boundary ≥ 3:1).
 >    - Read the **Deviations** section of `<feature-dir>/PROGRESS.md`: a spec mismatch that is **logged** there is an **accepted deviation** (pass, with a note); a mismatch that is **not logged** is a **failure**.
 >    - **If the Playwright MCP isn't available, skip the visual lines and report them as "not run" — never as passed.** Not-run visual checks are not failures by themselves.
@@ -104,6 +106,10 @@ Verified: <timestamp>
 ## 3D asset checks (if the plan has a 3D assets section)
 - <asset>: built <pass/fail> · limits <pass/fail — MB, tris> · shows on page <pass/fail | not run> · fallback <pass/fail | not run>
 
+## Art-direction checks (creative slices — added by the main session from the creative-designer REVIEW)
+- KF-<id> <name>: avg <x.x> · lowest <criterion n> · rules <pass / failed: …> · capture <path>
+- Verdict: <PASS | FIX — blocks /ship | FIX — accepted deviations logged in PROGRESS.md>
+
 ## Failures & gaps
 <each problem: where it is, what's wrong — report only, not fixed>
 
@@ -121,5 +127,6 @@ Verified <date>.
 - If a `UI-SPEC.md` exists, check `acceptance.md` and contrast against the tokens; report unlogged spec mismatches as **failures** and `PROGRESS.md`-logged ones as **accepted deviations**. If the Playwright MCP is unavailable, mark visual checks **not run**, never passed.
 - If the plan has an **AI integration** section, run the AI checks; a leaked key is always a **failure**, and a live smoke test without a key is **not run**, never passed.
 - If the plan has a **3D assets** section, run the 3D checks; a missing or over-budget asset is a **failure**, visual checks without Playwright are **not run**.
+- For creative slices, also run the **art-direction review** (creative-designer, session model). A frame that is empty, flat, unfinished or on the banned list is a **failure**, even if it matches the spec's layout.
 - Run via the verifier subagent on **Sonnet** (mechanical execution, not the session's model); keep the main session light.
 - Be honest and precise about failures — this stage's value is telling the truth.
